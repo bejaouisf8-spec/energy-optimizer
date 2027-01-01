@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Saifeddine Bejaoui">
+  <meta name="description" content="Estimate and reduce your electrical energy consumption.">
+  <title>Energy Optimizer | Saifeddine Bejaoui</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Energy Optimizer</h1>
+  <p>Describe your electrical system, see where energy goes, and cut the waste.</p>
+  <nav>
+    <a href="#general">General</a><a href="#loads">Loads</a><a href="#cables">Cables</a>
+    <a href="#solar">Solar</a><a href="#transformer">Transformer</a><a href="#results">Results</a>
+  </nav>
+</header>
+
+<main>
+  <noscript><p class="card">Please enable JavaScript to run the calculations.</p></noscript>
+  <form id="form" novalidate>
+    <section class="card" id="general">
+      <h2>1. General</h2>
+      <div class="grid">
+        <label>Price per kWh (example value, use your bill)<input id="price" type="number" min="0" step="0.001" value="0.25"></label>
+        <label>Currency<input id="currency" type="text" maxlength="5" value="TND"></label>
+      </div>
+    </section>
+
+    <section class="card" id="loads">
+      <h2>2. Devices and lighting</h2>
+      <p class="hint">Add each type of device or bulb. Standby power applies during the hours it is not in use.</p>
+      <div id="load-list"></div>
+      <div class="actions">
+        <select id="preset" aria-label="Device type"></select>
+        <button type="button" id="add-load">+ Add</button>
+      </div>
+    </section>
+
+    <section class="card" id="cables">
+      <h2>3. Cables</h2>
+      <p class="hint">Use the one-way length and the real operating current of each circuit.</p>
+      <div id="cable-list"></div>
+      <div class="actions"><button type="button" id="add-cable">+ Add cable</button></div>
+    </section>
+
+    <section class="card" id="solar">
+      <h2>4. Solar system</h2>
+      <div class="grid">
+        <label>Installed power (kWp)<input id="kwp" type="number" min="0" step="0.1" value="0"></label>
+        <label>Peak sun hours per day<input id="sun" type="number" min="0" max="12" step="0.1" value="5"></label>
+        <label>Performance ratio (0 to 1)<input id="pr" type="number" min="0" max="1" step="0.01" value="0.8"></label>
+        <label>Usable battery capacity (kWh)<input id="battery" type="number" min="0" step="0.1" value="0"></label>
+      </div>
+    </section>
+
+    <section class="card" id="transformer">
+      <h2>5. Transformer</h2>
+      <p class="hint">Leave the rating at 0 if you have none. Losses are on the nameplate or datasheet.</p>
+      <div class="grid">
+        <label>Rated power (kVA)<input id="tr-kva" type="number" min="0" step="1" value="0"></label>
+        <label>Average load when in use (kVA)<input id="tr-load" type="number" min="0" step="0.1" value="0"></label>
+        <label>No-load loss P0 (W)<input id="tr-p0" type="number" min="0" value="0"></label>
+        <label>Full-load loss Pk (W)<input id="tr-pk" type="number" min="0" value="0"></label>
+        <label>Hours loaded per day<input id="tr-hours" type="number" min="0" max="24" step="0.5" value="8"></label>
+      </div>
+    </section>
+  </form>
+
+  <section class="card" id="results" aria-live="polite">
+    <h2>6. Results (per 30-day month)</h2>
+    <div class="stats" id="stats"></div>
+    <h3>Where the energy goes</h3>
+    <div id="bars"></div>
+    <h3>Cable check</h3>
+    <div id="cable-report"></div>
+    <h3>Recommendations</h3>
+    <ul id="tips"></ul>
+    <p class="hint">These are estimates. Have a qualified electrician verify cable sizing, protection and any change to the installation (for example against IEC 60364).</p>
+    <div class="actions">
+      <button type="button" id="print">Print / save as PDF</button>
+      <button type="button" id="reset" class="ghost">Reset all</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Designed and signed by <strong>Saifeddine Bejaoui</strong> &copy; 2027</p>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>
