@@ -30,9 +30,6 @@
     maximumFractionDigits: digits,
     minimumFractionDigits: 0
   }).format(Number.isFinite(value) ? value : 0);
-  const escapeText = (value) => String(value).replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[char]);
 
   function makeField(label, key, value, options = {}) {
     const wrap = document.createElement('label');
@@ -48,10 +45,12 @@
       }
     } else {
       input = document.createElement('input');
-      input.type = 'number';
-      input.min = '0';
-      input.step = options.step || 'any';
-      input.inputMode = 'decimal';
+      input.type = options.type || 'number';
+      if (input.type === 'number') {
+        input.min = '0';
+        input.step = options.step || 'any';
+        input.inputMode = 'decimal';
+      }
     }
     input.dataset.key = key;
     input.value = String(value);
@@ -65,7 +64,7 @@
     entry.innerHTML = '<div class="entry-head"><h3>Device or lighting</h3><button type="button" class="remove-entry" aria-label="Remove device">Remove</button></div><div class="grid"></div>';
     const grid = entry.querySelector('.grid');
     grid.append(
-      makeField('Name', 'name', preset.name, { step: undefined }),
+      makeField('Name', 'name', preset.name, { type: 'text' }),
       makeField('Power while in use (W)', 'watts', preset.watts, { step: '1' }),
       makeField('Standby power (W)', 'standby', preset.standby, { step: '1' }),
       makeField('Hours used per day', 'hours', preset.hours, { step: '0.1' }),
@@ -96,13 +95,11 @@
     return [...document.querySelectorAll(selector)].map((entry) => {
       const values = {};
       for (const input of entry.querySelectorAll('[data-key]')) {
-        values[input.dataset.key] = input.tagName === 'SELECT' ? input.value : safeNumber(input);
+        values[input.dataset.key] = input.type === 'number' ? safeNumber(input) : input.value;
       }
       return values;
     });
   }
-
-  function setText(el, text) { el.textContent = text; }
 
   function renderStats(stats, currency) {
     const cards = [
@@ -154,7 +151,7 @@
     const drop = cable.current * resistance;
     const dropPct = cable.voltage > 0 ? drop / cable.voltage * 100 : 0;
     const loss = cable.current ** 2 * resistance * clamp(cable.hours, 0, 24) * 30 / 1000;
-    return { resistance, drop, dropPct, loss };
+    return { drop, dropPct, loss };
   }
 
   function renderCableReport(cables, results) {
@@ -249,6 +246,11 @@
     }
   }
 
+  function safeStateNumber(value, fallback = 0) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+  }
+
   function restoreState() {
     try {
       const saved = localStorage.getItem('energy-optimizer-state');
@@ -260,13 +262,16 @@
         if (field && typeof value === 'string') field.value = value;
       }
       if (Array.isArray(state.loads)) {
-        for (const load of state.loads) addLoad({ name: String(load.name || 'Device'), watts: safeStateNumber(load.watts), standby: safeStateNumber(load.standby), hours: safeStateNumber(load.hours) });
+        for (const load of state.loads) addLoad({
+          name: String(load.name || 'Device'),
+          watts: safeStateNumber(load.watts),
+          standby: safeStateNumber(load.standby),
+          hours: safeStateNumber(load.hours)
+        });
         state.loads.forEach((load, index) => {
           const entry = loadList.children[index];
-          for (const key of ['quantity']) {
-            const input = entry?.querySelector(`[data-key="${key}"]`);
-            if (input) input.value = String(safeStateNumber(load[key], 1));
-          }
+          const input = entry?.querySelector('[data-key="quantity"]');
+          if (input) input.value = String(safeStateNumber(load.quantity, 1));
         });
       }
       if (Array.isArray(state.cables)) {
@@ -285,11 +290,6 @@
       console.error('Unable to restore Energy Optimizer inputs:', error);
       return false;
     }
-  }
-
-  function safeStateNumber(value, fallback = 0) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
   }
 
   function resetAll() {
@@ -323,7 +323,6 @@
   });
   form.addEventListener('input', recalculate);
   form.addEventListener('change', recalculate);
-  presetSelect.addEventListener('change', () => {});
 
   const restored = restoreState();
   if (!restored) {
